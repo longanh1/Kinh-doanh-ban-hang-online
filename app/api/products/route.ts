@@ -1,46 +1,55 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma"; // Nên dùng file prisma dùng chung để tránh tạo quá nhiều kết nối
 
-const prisma = new PrismaClient();
-
+// 1. LẤY DANH SÁCH SẢN PHẨM (Có kèm lọc theo từ khóa Search)
 export async function GET(req: Request) {
   try {
-    // Lấy từ khóa search từ URL (ví dụ: /api/products?search=nhẫn)
     const { searchParams } = new URL(req.url);
     const searchTerm = searchParams.get("search") || "";
 
-    const products = await prisma.product.findMany({
+    // ✅ FIX: Đổi từ product -> sanPham và các trường tương ứng
+    const products = await prisma.sanPham.findMany({
       where: {
         OR: [
-          { title: { contains: searchTerm } }, // Tìm theo tên
-          { description: { contains: searchTerm } } // Tìm trong mô tả
+          { tenSanPham: { contains: searchTerm } },
+          { moTa: { contains: searchTerm } }
         ]
       },
-      orderBy: { createdAt: 'desc' }
+      include: {
+        danhMuc: true // Lấy thêm thông tin danh mục cho xịn
+      },
+      orderBy: { id: 'desc' } 
     });
     
     return NextResponse.json(products);
-  } catch (error) {
-    return NextResponse.json({ error: "Lỗi kết nối MySQL" }, { status: 500 });
+  } catch (error: any) {
+    console.error("Lỗi GET:", error.message);
+    return NextResponse.json({ error: "Lỗi kết nối MySQL rồi Khoa ơi!" }, { status: 500 });
   }
 }
 
-
-// 2. THÊM SẢN PHẨM MỚI (POST) - Dùng cho trang Admin sau này
+// 2. THÊM SẢN PHẨM MỚI (Dành cho Admin)
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const newProduct = await prisma.product.create({
+
+    // ✅ FIX: Khớp hoàn toàn với Schema tiếng Việt của Khoa
+    const newProduct = await prisma.sanPham.create({
       data: {
-        title: body.title,
-        price: Number(body.price),
-        image: body.image,
-        description: body.description || ""
+        tenSanPham: body.tenSanPham || body.title, // Hỗ trợ cả 2 tên biến cho chắc
+        giaBan: parseFloat(body.giaBan || body.price),
+        hinhAnh: body.hinhAnh || body.image,
+        moTa: body.moTa || body.description || "",
+        soLuongTon: Number(body.soLuongTon || body.stock) || 0,
+        danhMucId: Number(body.danhMucId) || 1, // Bắt buộc phải có ID danh mục (Khóa ngoại)
       }
     });
+
     return NextResponse.json(newProduct);
-  } catch (error) {
-    console.error("Lỗi MySQL POST:", error);
-    return NextResponse.json({ error: "Lỗi khi lưu sản phẩm" }, { status: 500 });
+  } catch (error: any) {
+    console.error("Lỗi MySQL POST:", error.message);
+    return NextResponse.json({ 
+      error: "Lỗi: Khoa hãy kiểm tra xem DanhMucId đã tồn tại trong MySQL chưa nhé!" 
+    }, { status: 500 });
   }
 }

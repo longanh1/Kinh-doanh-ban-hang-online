@@ -7,11 +7,208 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Product {
+// --- NHÓM 1: NGƯỜI DÙNG ---
+model NguoiDung {
+  id            Int               @id @default(autoincrement())
+  hoTen         String?
+  email         String            @unique
+  soDienThoai   String?           @unique
+  matKhau       String?
+  vaiTro        String            @default("hoTen")
+  anhDaiDien    String?
+  
+  // Quan hệ đối ứng (Required by Prisma)
+  diaChi        DiaChiKhachHang[]
+  donHang       DonHang[]
+  danhGia       DanhGiaSanPham[]
+  yeuThich      DanhSachYeuThich[]
+  taiKhoan      TaiKhoanLienKet[]
+  phienDangNhap PhienDangNhap[]
+  nhatKyHeThong NhatKyHeThong[]
+  lichSuChatBot LichSuChatBot[]   // <--- Dòng này đã được thêm để fix lỗi P1012
+}
+
+model DiaChiKhachHang {
+  id             Int       @id @default(autoincrement())
+  nguoiDungId    Int
+  nguoiDung      NguoiDung @relation(fields: [nguoiDungId], references: [id])
+  diaChiChiTiet  String
+  soDienThoai    String
+  laMacDinh      Boolean   @default(false)
+}
+
+model TaiKhoanLienKet {
+  id                Int       @id @default(autoincrement())
+  nguoiDungId       Int
+  loaiTaiKhoan      String
+  nhaCungCap        String
+  nguoiDung         NguoiDung @relation(fields: [nguoiDungId], references: [id])
+}
+
+model PhienDangNhap {
+  id               Int       @id @default(autoincrement())
+  maPhien          String    @unique
+  nguoiDungId      Int
+  thoiGianHetHan   DateTime
+  nguoiDung        NguoiDung @relation(fields: [nguoiDungId], references: [id])
+}
+
+// --- NHÓM 2: SẢN PHẨM & KHO ---
+model DanhMucChinh {
+  id           Int           @id @default(autoincrement())
+  tenDanhMuc   String        @unique
+  danhMucCon   DanhMucCon[]
+  sanPham      SanPham[]
+}
+
+model DanhMucCon {
+  id              Int           @id @default(autoincrement())
+  tenDanhMucCon   String
+  danhMucChinhId  Int
+  danhMucChinh    DanhMucChinh  @relation(fields: [danhMucChinhId], references: [id])
+  sanPham         SanPham[]
+}
+
+model SanPham {
+  id            Int               @id @default(autoincrement())
+  tenSanPham    String
+  moTa          String?           @db.Text
+  giaBan        Float
+  hinhAnh       String?           // ✅ THÊM DÒNG NÀY ĐỂ HẾT LỖI DÒNG 41
+  soLuongTon    Int               @default(0)
+  danhMucId     Int
+  danhMuc       DanhMucChinh      @relation(fields: [danhMucId], references: [id])
+  danhMucConId  Int?
+  danhMucCon    DanhMucCon?       @relation(fields: [danhMucConId], references: [id])
+  albumAnh      AlbumAnhSanPham[]
+  chiTietDon    ChiTietDonHang[]
+  danhGia       DanhGiaSanPham[]
+  yeuThich      DanhSachYeuThich[]
+  nhatKyKho     NhatKyKhoHang[]
+}
+
+model AlbumAnhSanPham {
+  id           Int     @id @default(autoincrement())
+  duongDanAnh  String
+  sanPhamId    Int
+  sanPham      SanPham @relation(fields: [sanPhamId], references: [id])
+}
+
+model NhatKyKhoHang {
+  id              Int      @id @default(autoincrement())
+  sanPhamId       Int
+  sanPham         SanPham  @relation(fields: [sanPhamId], references: [id])
+  soLuongThayDoi  Int
+  loaiGiaoDich    String   // "NHAP" hoac "XUAT"
+  lyDo            String?
+  ngayTao         DateTime @default(now())
+}
+
+// --- NHÓM 3: ĐƠN HÀNG ---
+model DonHang {
+  id          Int              @id @default(autoincrement())
+  nguoiDungId Int
+  nguoiDung   NguoiDung        @relation(fields: [nguoiDungId], references: [id])
+  tongTien    Float
+  trangThai   String           @default("CHO_DUYET")
+  ngayDat     DateTime         @default(now())
+  ghiChu      String?
+  chiTiet     ChiTietDonHang[]
+  thanhToan   ThanhToan?
+  vanChuyen   VanChuyen?
+}
+
+model ChiTietDonHang {
+  id         Int     @id @default(autoincrement())
+  donHangId  Int
+  donHang    DonHang @relation(fields: [donHangId], references: [id])
+  sanPhamId  Int
+  sanPham    SanPham @relation(fields: [sanPhamId], references: [id])
+  soLuong    Int
+  giaLucMua  Float
+}
+
+model ThanhToan {
+  id           Int      @id @default(autoincrement())
+  donHangId    Int      @unique
+  donHang      DonHang  @relation(fields: [donHangId], references: [id])
+  phuongThuc   String
+  maGiaoDich   String?
+  trangThai    String   @default("CHUA_THANH_TOAN")
+}
+
+model VanChuyen {
+  id               Int       @id @default(autoincrement())
+  donHangId        Int       @unique
+  donHang          DonHang   @relation(fields: [donHangId], references: [id])
+  donViVanChuyen   String?
+  maVanDon         String?
+  ngayGiao         DateTime?
+}
+
+// --- NHÓM 4: MARKETING ---
+model MaGiamGia {
+  id           Int      @id @default(autoincrement())
+  maCode       String   @unique
+  phanTramGiam Float
+  ngayHetHan   DateTime
+  trangThai    Boolean  @default(true)
+}
+
+model DanhGiaSanPham {
+  id          Int       @id @default(autoincrement())
+  nguoiDungId Int
+  nguoiDung   NguoiDung @relation(fields: [nguoiDungId], references: [id])
+  sanPhamId   Int
+  sanPham     SanPham   @relation(fields: [sanPhamId], references: [id])
+  soSao       Int
+  binhLuan    String
+  ngayGui     DateTime  @default(now())
+}
+
+model DanhSachYeuThich {
+  id          Int     @id @default(autoincrement())
+  nguoiDungId Int
+  nguoiDung   NguoiDung @relation(fields: [nguoiDungId], references: [id])
+  sanPhamId   Int
+  sanPham     SanPham @relation(fields: [sanPhamId], references: [id])
+}
+
+model DangKyNhanTin {
   id          Int      @id @default(autoincrement())
-  title       String
-  price       Float
-  image       String
-  description String?  @db.Text
-  createdAt   DateTime @default(now())
+  emailDangKy String   @unique
+  ngayDangKy  DateTime @default(now())
+}
+
+// --- NHÓM 5: HỆ THỐNG ---
+model NhaCungCap {
+  id             Int     @id @default(autoincrement())
+  tenNhaCungCap  String
+  thongTinLienHe String?
+  diaChi         String?
+}
+
+model AnhQuangCao {
+  id              Int     @id @default(autoincrement())
+  duongDanAnh     String
+  lienKet         String?
+  trangThaiHienThi Boolean @default(true)
+}
+
+model NhatKyHeThong {
+  id          Int      @id @default(autoincrement())
+  nguoiDungId Int
+  nguoiDung   NguoiDung @relation(fields: [nguoiDungId], references: [id])
+  hanhDong    String
+  chiTiet     String?
+  thoiGian    DateTime @default(now())
+}
+
+model LichSuChatBot {
+  id               Int       @id @default(autoincrement())
+  nguoiDungId      Int?      
+  nguoiDung        NguoiDung? @relation(fields: [nguoiDungId], references: [id])
+  cauHoiKhachHang  String    @db.Text
+  cauTraLoiAI      String    @db.Text
+  thoiGian         DateTime  @default(now())
 }

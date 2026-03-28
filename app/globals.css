@@ -1,26 +1,197 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* 1. KEYFRAMES - GIỮ NGUYÊN VÌ ĐÃ QUÁ ĐẸP */
+@keyframes marquee-run {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes luxury-pulse {
+  0%, 100% {
+    filter: brightness(100%);
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 0 6px rgba(212, 175, 55, 0.1);
+  }
+  50% {
+    filter: brightness(106%);
+    border-color: #d4af37;
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.45);
   }
 }
 
-body {
-  background: var(--background);
+@keyframes text-blink {
+  0% { background-position: 0% center; opacity: 0.85; }
+  100% { background-position: 200% center; opacity: 1; }
+}
+
+@keyframes fade-up {
+  0% { opacity: 0; transform: translateY(15px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ffffff; 
+  --accent: #d4af37;
+  --accent-soft: rgba(212, 175, 55, 0.15);
+}
+
+/* 2. NỀN ĐEN LUXURY */
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: #0a0a0a !important; 
+  background-image: linear-gradient(135deg, #000000, #111111, #000000) !important;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Inter', serif;
+  overflow-x: hidden;
+}
+
+/* 3. KHUNG CHUNG (GỘP ANIMATION CHUẨN) */
+input,
+button,
+select,
+.product-card,
+div[class*="border"] {
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  animation: fade-up 0.8s ease forwards, luxury-pulse 5s ease-in-out infinite !important;
+  transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+}
+
+h1 { 
+  font-size: 3rem !important; 
+  font-weight: 900 !important;
+  background: linear-gradient(90deg, #d4af37, #eded00, #d4af37);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text; 
+  color: transparent !important;
+  animation: text-blink 6s linear infinite;
+}
+
+h2 { font-size: 2rem !important; }
+
+/* Tiêu đề sản phẩm trong Card - Đã chỉnh cỡ chữ 1.1rem cực chuẩn */
+h3, .product-card p, b, strong {
+  font-size: 1.1rem !important; 
+  line-height: 1.4;
+  font-weight: 900 !important;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #090700, #ff5405, #d4af37);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text; 
+  color: transparent !important;
+  animation: text-blink 6s linear infinite;
+  display: inline-block;
+}
+
+/* 6. LOGO TRÊN NAVBAR - SANG TRỌNG VÀ VỪA VẶN */
+.logo-text {
+  font-size: 1.8rem !important; 
+  font-family: 'Playfair Display', serif !important; 
+  font-weight: 900 !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase !important;
+  background: linear-gradient(90deg, #d4af37, #ffffff, #d4af37);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text; 
+  color: transparent !important;
+  animation: text-blink 6s linear infinite;
+  text-shadow: 0 0 15px rgba(212, 175, 55, 0.3) !important;
+}
+
+/* 7. MARQUEE */
+.animate-marquee {
+  display: inline-block !important;
+  white-space: nowrap !important;
+  animation: marquee-run 20s linear infinite !important;
+  color: #d4af37 !important;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.top-bar {
+  background: #000000 !important;
+  overflow: hidden;
+  width: 100%;
+  border-bottom: 1px solid var(--accent);
+  padding: 5px 0;
+}
+
+/* 8. BUTTON & HOVER */
+button {
+  background: linear-gradient(135deg, #1a1a1a, #000000) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--accent) !important;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.8rem !important;
+}
+
+button:hover {
+  background: var(--accent) !important;
+  color: #000 !important;
+  transform: translateY(-2px);
+}
+
+/* TÙY CHỈNH NÚT BẤM SLIDER LUXURY */
+.luxury-swiper .swiper-button-next, 
+.luxury-swiper .swiper-button-prev {
+  color: var(--accent) !important;
+  transform: scale(0.7);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 30px;
+  border-radius: 50%;
+  backdrop-filter: blur(10px);
+}
+
+.luxury-swiper .swiper-pagination-bullet {
+  background: rgb(233, 245, 0) !important;
+  opacity: 0.3;
+}
+
+.luxury-swiper .swiper-pagination-bullet-active {
+  background: var(--accent) !important;
+  opacity: 1;
+  width: 25px;
+  border-radius: 10px;
+  transition: all 0.3s;
+}
+
+
+/* ✅ FIX TRIỆT ĐỂ CHỮ TÀNG HÌNH TRONG Ô TÌM KIẾM */
+nav input[type="text"], 
+nav form input,
+.relative input {
+  color: #000000 !important;           /* Ép chữ đen ngòm */
+  background-color: #ffffff !important; /* Ép nền trắng tinh */
+  opacity: 1 !important;               /* Không cho mờ */
+  filter: none !important;             /* Bỏ các bộ lọc gây tối */
+  animation: none !important;          /* Tắt cái pulse của khung chung */
+}
+
+/* Fix màu chữ khi Khoa gõ vào (Focus) */
+nav input[type="text"]:focus {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Fix màu chữ gợi ý (Placeholder) */
+nav input::placeholder {
+  color: #666666 !important;
+  opacity: 1 !important;
+}
+
+/* Ép icon kính lúp màu đen để nổi bật */
+nav form span, 
+nav .relative span {
+  color: #000000 !important;
 }

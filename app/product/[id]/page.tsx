@@ -1,85 +1,142 @@
 "use client";
-import { useEffect, useState, use } from "react";
-import { ApiService } from "../../../services/ApiService"; // Chú ý: lùi 3 cấp (../../../) để ra ngoài app
-import { useCart } from "../../../context/CartContext";
+import { useState, useEffect, use } from "react";
+import { useSession, signIn } from "next-auth/react";
+import { useCart } from "@/context/CartContext"; 
 import Link from "next/link";
 
 export default function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
-  // 1. Giải mã Promise params để lấy ID sản phẩm
   const resolvedParams = use(params);
-  const productId = Number(resolvedParams.id);
-
+  const id = resolvedParams.id;
+  
+  const { data: session } = useSession();
+  const { addToCart } = useCart(); 
+  
   const [product, setProduct] = useState<any>(null);
-  const { addToCart } = useCart();
+  const [loading, setLoading] = useState(true);
 
-  // 2. Lấy dữ liệu sản phẩm từ Service dựa trên ID
   useEffect(() => {
-    if (productId) {
-      ApiService.getProductById(productId).then((data) => {
-        setProduct(data);
-      });
-    }
-  }, [productId]);
+    const getProduct = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const res = await fetch(`/api/products/${id}`);
+        const data = await res.json();
 
-  // 3. Giao diện chờ khi chưa tải xong dữ liệu
-  if (!product) {
-    return (
-      <div className="p-20 text-center text-black">
-        <p className="animate-pulse">Đang tìm kiếm sản phẩm...</p>
-        <Link href="/" className="text-blue-600 underline mt-4 inline-block">Quay lại trang chủ</Link>
-      </div>
-    );
-  }
+        if (res.ok && data.id) {
+          // ✅ FIX: Ép kiểu đúng theo tên cột trong MySQL của Khoa
+          setProduct({
+            ...data,
+            giaBan: Number(data.giaBan || 0),
+            soLuongTon: Number(data.soLuongTon || 0),
+            tenSanPham: data.tenSanPham || "Sản Phẩm không tên",
+            hinhAnh: data.hinhAnh || data.albumAnh?.[0]?.duongDanAnh || "/images/products/placeholder.jpg"
+          });
+        }
+      } catch (err) {
+        console.error("Lỗi fetch chi tiết:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    getProduct();
+  }, [id]);
 
-  // 4. Giao diện chi tiết sản phẩm
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a]">
+      <div className="text-[var(--accent)] font-black uppercase animate-pulse tracking-[0.5em]">ĐANG TRIỆU HỒI Sản Phẩm...</div>
+    </div>
+  );
+  
+  if (!product) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] text-white text-center">
+      <h2 className="text-2xl font-bold uppercase italic text-red-500">Sản Phẩm không tồn tại</h2>
+    </div>
+  );
+
+  // LOGIC TÍNH GIÁ SALE (Khớp với trang chủ)
+  const originalPrice = product.giaBan;
+  const salePrice = originalPrice * 0.85;
+  const discountAmount = originalPrice - salePrice;
+
   return (
-    <main className="p-6 md:p-10 max-w-6xl mx-auto min-h-screen text-black bg-white">
-      <Link href="/" className="text-blue-600 mb-8 inline-flex items-center font-bold hover:translate-x-[-5px] transition-transform">
-        ← Quay lại Cửa hàng
-      </Link>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mt-4 bg-gray-50 p-6 md:p-12 rounded-[40px] shadow-sm">
-        {/* Khối ảnh sản phẩm */}
-        <div className="overflow-hidden rounded-3xl shadow-lg bg-white">
+    <div className="min-h-screen bg-[#0a0a0a] text-white px-6 py-20">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16">
+        
+        {/* ẢNH SẢN PHẨM */}
+        <div className="product-card rounded-[40px] overflow-hidden border border-white/10 p-2 bg-black/20 self-start sticky top-32">
+          <div className="absolute top-8 left-8 bg-red-600 text-white font-black px-4 py-2 rounded-xl z-10 shadow-2xl rotate-[-10deg]">
+            SALE 15%
+          </div>
           <img 
-            src={product.image} 
-            alt={product.title} 
-            className="w-full h-auto object-cover hover:scale-105 transition duration-700"
+            src={product.hinhAnh} 
+            className="w-full h-full object-cover rounded-[38px] hover:scale-105 transition duration-700" 
+            alt={product.tenSanPham} 
           />
         </div>
 
-        {/* Khối thông tin sản phẩm */}
-        <div className="flex flex-col justify-center">
-          <span className="text-blue-600 font-bold uppercase tracking-widest text-sm mb-2">Sản phẩm cao cấp</span>
-          <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 leading-tight">
-            {product.title}
-          </h1>
+        {/* THÔNG TIN CHI TIẾT */}
+        <div className="flex flex-col justify-center space-y-8">
+          <div>
+            <span className="text-[var(--accent)] font-black tracking-[0.3em] text-[10px] uppercase block mb-2">
+              {product.danhMuc?.tenDanhMuc || "Trang sức cao cấp"}
+            </span>
+            <h1 className="text-4xl font-black italic uppercase tracking-tighter leading-tight !text-white">
+              {product.tenSanPham}
+            </h1>
+          </div>
           
-          <div className="flex items-center gap-4 mb-8">
-            <p className="text-4xl font-bold text-red-600">
-              {product.price.toLocaleString()} VNĐ
+          <div className="space-y-4">
+            <div className="flex items-baseline gap-4">
+              <div className="text-5xl font-black text-[var(--accent)] drop-shadow-[0_0_15px_rgba(212,175,55,0.4)]">
+                {salePrice.toLocaleString()}đ
+              </div>
+              <div className="text-xl font-bold text-gray-500 line-through opacity-60">
+                {originalPrice.toLocaleString()}đ
+              </div>
+            </div>
+
+            <p className="text-[10px] font-black text-red-500 uppercase tracking-widest flex items-center gap-2">
+              <span className="flex h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
+              Tiết kiệm ngay {discountAmount.toLocaleString()} VNĐ duy nhất hôm nay
             </p>
-            <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">Còn hàng</span>
+
+            {/* ✅ FIX: Dùng soLuongTon thay cho stock */}
+            <p className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 ${product.soLuongTon > 0 ? 'text-green-400' : 'text-red-500'}`}>
+              <span className={`w-2 h-2 rounded-full ${product.soLuongTon > 0 ? 'bg-green-400' : 'bg-red-500'}`}></span>
+              {product.soLuongTon > 0 ? `SỐ LƯỢNG TRONG KHO: ${product.soLuongTon}` : `TẠM HẾT HÀNG`}
+            </p>
           </div>
 
-          <div className="border-t border-gray-200 pt-8 mb-10">
-            <h3 className="font-bold text-gray-800 mb-3">Mô tả sản phẩm:</h3>
-            <p className="text-gray-600 leading-relaxed text-lg">
-              {product.description || "Sản phẩm được chế tác tinh xảo, chất liệu bền bỉ và phong cách thời thượng, phù hợp làm quà tặng hoặc sử dụng hàng ngày."}
-            </p>
-          </div>
+          <p className="text-gray-400 text-sm border-l-2 border-[var(--accent)] pl-6 italic leading-relaxed">
+            {product.moTa || "Chưa có mô tả cho sản phẩm này."}
+          </p>
 
-          <button 
-            onClick={() => {
-              addToCart(product);
-              alert("Đã thêm vào giỏ hàng!");
-            }} 
-            className="w-full bg-blue-700 text-white py-5 rounded-2xl font-black text-xl hover:bg-black shadow-xl transition-all active:scale-95 flex items-center justify-center gap-3"
-          >
-            🛒 THÊM VÀO GIỎ HÀNG
-          </button>
+          <div className="pt-6">
+            {/* Logic nút bấm: Còn hàng thì mới cho tương tác */}
+            {product.soLuongTon > 0 ? (
+              session ? (
+                <button 
+                  onClick={() => {
+                    addToCart({ ...product, giaBan: salePrice, quantity: 1 });
+                    alert(`💎 Khoa ơi! Đã thêm ${product.tenSanPham} vào giỏ hàng.`);
+                  }}
+                  className="w-full py-5 text-xl font-black bg-[var(--accent)] text-black rounded-2xl hover:scale-[1.02] transition-all shadow-[0_0_30px_rgba(212,175,55,0.3)] uppercase"
+                >
+                  SỞ HỮU NGAY (GIẢM 15%)
+                </button>
+              ) : (
+                <button onClick={() => signIn()} className="w-full py-5 border-2 border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-black transition-all font-black uppercase rounded-2xl">
+                  ĐĂNG NHẬP ĐỂ MUA GIÁ SALE
+                </button>
+              )
+            ) : (
+              <div className="p-8 border-2 border-red-900 bg-red-950/30 rounded-3xl text-center">
+                <span className="text-red-500 font-black uppercase italic tracking-widest text-sm">Sản Phẩm đã tìm được chủ nhân</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

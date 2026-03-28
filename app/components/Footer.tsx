@@ -9,7 +9,7 @@ export default function Footer() {
         {/* Cột 1: Thương hiệu */}
         <div className="col-span-1 md:col-span-1">
           <h2 className="text-2xl font-black italic text-blue-800 tracking-tighter mb-4">
-            VICTUS JEWELRY
+            Thời trang hiện đại
           </h2>
           <p className="text-gray-400 text-sm leading-relaxed italic">
             Nâng tầm phong cách cá nhân với những món trang sức chế tác thủ công tinh xảo nhất từ Victus Studio.
@@ -52,7 +52,7 @@ export default function Footer() {
 
       <div className="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-gray-50 text-center">
         <p className="text-gray-300 text-[10px] font-bold tracking-[0.2em]">
-          © 2026 VICTUS JEWELRY - ĐỒ ÁN CƠ SỞ IT
+          © 2026 Thời trang hiện đại - ĐỒ ÁN CƠ SỞ IT
         </p>
       </div>
     </footer>
